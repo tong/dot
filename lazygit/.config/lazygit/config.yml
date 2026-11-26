@@ -1,11 +1,3 @@
-keybindings:
-  universal:
-    nextItem: j
-    prevItem: k
-    nextPage: Ctrl+d
-    prevPage: Ctrl+u
-    confirm: l
-    return: h
-    nextView: n
-    prevView: p
-    quit: q
+gui:
+  # Pressing <esc> at the top level (nothing to cancel/go back from) quits lazygit
+  quitOnTopLevelReturn: true
