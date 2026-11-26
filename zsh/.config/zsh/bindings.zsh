@@ -36,9 +36,6 @@ if [[ -n "${terminfo[kcbt]}" ]]; then
     bindkey -M vicmd "${terminfo[kcbt]}" reverse-menu-complete
 fi
 
-bindkey "^[[A" up-line-or-beginning-search
-bindkey "^[[B" down-line-or-beginning-search
-
 # Edit the current command line in $EDITOR
 autoload -U edit-command-line
 zle -N edit-command-line

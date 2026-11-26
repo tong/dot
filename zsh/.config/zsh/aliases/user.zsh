@@ -15,7 +15,6 @@ alias gg='lazygit'
 alias m="neomutt"
 alias s='kitten ssh'
 alias t='task'
-alias to='taskopen'
 alias ts='tree-sitter'
 alias tt='taskwarrior-tui --report tui'
 alias tw='timew'
@@ -29,12 +28,8 @@ alias '?'='ddg'
 
 alias biz='cd $HOME/disktree/biz-cli && hl biz.hl'
 alias cal='cal -m'
-alias calc='bc -q $@'
-alias chat='profanity'
-alias cheat='cht.sh'
-alias cht='cht.sh'
+alias calc='bc -ql'
 alias clipboard='fzf-clipboard'
-alias clock='tty-clock'
 alias colorpicker='hyprpicker'
 alias khard='env PYTHONWARNINGS="ignore::DeprecationWarning" khard'
 alias contact='env PYTHONWARNINGS="ignore::DeprecationWarning" khard'
@@ -60,14 +55,13 @@ alias record-screen='wf-recorder -g "$(slurp)" -f output.mp4'
 alias screenshot='hyprshot'
 alias screenrecord='wf-recorder'
 alias screenrecord-region='wf-recorder -g "$(slurp)"'
-alias sunset='hyprsunset'
 alias tvim='nvim -c "terminal $SHELL" -c "startinsert" -c "autocmd TermClose * qa"'
 alias unzipall="fd -e zip -X unzip {} \;"
 alias weather='curl -L wttr.in/Vienna'
 alias webcam-record='ffmpeg -f v4l2 -i /dev/video0 -f pulse -i default -c:v libx264 -preset veryfast -c:a aac webcam.mp4'
 alias webcam-snapshot='mpv av://v4l2:/dev/video0 --profile=low-latency --untimed'
 alias wiki='cd $HOME/wiki && nvim .'
-alias ytdl-mp3='yt-dlp --ignore-errors --output "%(title)s.%(ext)s" --extract-audio -f bestaudio --add-metadata --embed-thumbnail --audio-format mp3 "$@"'
+alias ytdl-mp3='yt-dlp --ignore-errors --output "%(title)s.%(ext)s" --extract-audio -f bestaudio --add-metadata --embed-thumbnail --audio-format mp3'
 alias ytdl='yt-dlp'
 
 # alias wtri='hl $HOME/dev/lib/wtri/wtri.hl'
@@ -75,13 +69,13 @@ alias ytdl='yt-dlp'
 alias nconfig='$EDITOR $XDG_CONFIG_HOME/nvim'
 alias vconf='$EDITOR $HOME/.config/nvim'
 alias zconfig='cd $ZDOTDIR && $EDITOR .'
-alias zsource='source $ZDOTDIR/.zshrc && source $HOME/.zshenv'
+alias zsource='source $HOME/.zshenv && source $HOME/.zshrc'
 
 #alias psmem10='ps auxf | sort -nr -k 4 | head -10'
 #alias psmem='ps auxf | sort -nr -k 4'
 alias meminfo='free -m -l -t'
 
-alias checkroute='mtr $1 -tez -Q1 --ipinfo 1'
+checkroute() { mtr -tez -Q1 --ipinfo 1 "$@"; }
 alias ports='ss -tuln' # Show open tcp/udp ports
 alias connections="ss -tunap" # Show network connextions
 
@@ -97,17 +91,9 @@ alias hlmem='hl $HASHLINK/other/haxelib/memory.hl'
 alias hlprofiler='hl $HASHLINK/other/haxelib/profiler.hl'
 # alias pak='hl $HOME/.local/bin/pak.hl'
 
-alias aseprite='$HOME/sdk/aseprite/aseprite'
-alias ldtk='$HOME/sdk/LDtk_1.5.3.AppImage'
-
 # alias krom='$ARMSDK/Krom/Krom'
 # alias khamake='$ARMSDK/nodejs/node-linux64 $ARMSDK/Kha/Tools/khamake/khamake.js'
 # alias kmake='$ARMSDK/Kha/Kinc/Tools/linux_x64/kmake'
-
-alias flipper='$HOME/sdk/qFlipper-x86_64-1.2.2.AppImage'
-alias godot='$HOME/sdk/Godot_v4.2.2/Godot_v4.2.2-stable_linux.x86_64'
-alias reaper='$HOME/sdk/reaper/reaper'
-alias vcvrack='(cd $HOME/sdk/vcvrack/ && ./Rack)'
 
 # ---
 

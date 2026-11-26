@@ -5,7 +5,7 @@ copy() {
 }
 
 # Paste from clipboard to stdout
-# Usage: paste > file
-paste() {
+# Usage: clippaste > file  (not `paste`: that would shadow coreutils paste)
+clippaste() {
     wl-paste
 }

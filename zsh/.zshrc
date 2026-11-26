@@ -3,14 +3,12 @@ ZDOTDIR="$XDG_CONFIG_HOME/zsh"
 HISTFILE="$HOME/.cache/zsh/history"
 HISTSIZE=100000
 SAVEHIST=100000
-HISTDUP=erase
 
-setopt appendhistory sharehistory hist_ignore_space hist_ignore_all_dups \
-       hist_save_no_dups hist_find_no_dups extended_history hist_expire_dups_first \
-       hist_ignore_dups hist_verify
+setopt sharehistory hist_ignore_space hist_ignore_all_dups \
+       hist_save_no_dups hist_find_no_dups extended_history hist_verify
 setopt interactive_comments
 setopt noflowcontrol
-setopt auto_cd auto_pushd pushd_ignore_dups pushd_silent cdable_vars
+setopt auto_cd auto_pushd pushd_ignore_dups pushd_silent pushd_minus cdable_vars
 setopt correct extended_glob
 
 # function zvm_after_init() {
@@ -40,7 +38,6 @@ source "$ZDOTDIR/bindings.zsh"
 
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
-# FZF setup is handled in `zvm_after_init` for compatibility with zsh-vi-mode.
 eval "$(fzf --zsh)"
 # eval "$(atuin init zsh)"
 # eval "$(luarocks path --bin)"
