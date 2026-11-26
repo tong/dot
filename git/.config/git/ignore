@@ -16,11 +16,9 @@ node_modules/
 *.n
 *.o
 *.om
-*.pdf
 *.pyc
 *.swp
 CREDS
-TODO*
 NOTES
 PR*.md
 #*.[0-9]
