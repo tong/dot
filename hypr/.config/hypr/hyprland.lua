@@ -95,10 +95,6 @@ hl.config({
     ecosystem = {
         no_update_news = true,
     },
-
-    debug = {
-        damage_tracking = 0,
-    },
 })
 
 for i = 1, 9 do

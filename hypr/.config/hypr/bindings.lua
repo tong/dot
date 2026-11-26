@@ -19,9 +19,6 @@ hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(os.getenv("FILEMANAGER_GUI") .. " --n
 
 -- hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(launcher))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("rofi -show drun"))
--- NOTE: `launcher` was never actually defined in the original bindings.conf
--- (only commented out), so this bind was likely silently broken already.
--- Preserved as-is.
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
 
 hl.bind(mainMod .. " + CTRL + ALT + Q", hl.dsp.exit())
@@ -115,8 +112,8 @@ hl.bind(mainMod .. " + SHIFT + P", hl.dsp.submap("mediaplayer"))
 hl.define_submap("mediaplayer", function()
 	hl.bind("j", hl.dsp.exec_cmd("playerctl position 10-"), { repeating = true })
 	hl.bind("k", hl.dsp.exec_cmd("playerctl position 10+"), { repeating = true })
-	hl.bind("h", hl.dsp.exec_cmd("playerctl next"))
-	hl.bind("l", hl.dsp.exec_cmd("playerctl previous"))
+	hl.bind("h", hl.dsp.exec_cmd("playerctl previous"))
+	hl.bind("l", hl.dsp.exec_cmd("playerctl next"))
 	hl.bind("space", hl.dsp.exec_cmd("playerctl play-pause"))
 	hl.bind("p", hl.dsp.exec_cmd("playerctl play-pause"))
 	-- hl.bind("p", hl.dsp.submap("reset")) -- reset submap on toggle play/pause
@@ -128,10 +125,7 @@ hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- NOTE: best-effort translation of the old `hyprctl keyword cursor:zoom_factor ...`
--- runtime trick. `keyword` no longer exists; `hyprctl getoption` now uses dotted
--- paths (cursor.zoom_factor instead of cursor:zoom_factor), and live config
--- changes go through `hyprctl eval` calling hl.config(). Worth testing.
+-- cursor zoom
 hl.bind(
 	mainMod .. " + CTRL + mouse_down",
 	hl.dsp.exec_cmd(
