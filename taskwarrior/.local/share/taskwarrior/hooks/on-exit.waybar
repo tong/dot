@@ -1,0 +1,7 @@
+#!/bin/sh
+# Refresh the waybar taskwarrior module when a command changed tasks.
+# on-exit receives the added/modified tasks on stdin (empty for reports).
+if [ -n "$(cat)" ]; then
+    pkill -RTMIN+10 -x waybar 2>/dev/null
+fi
+exit 0
