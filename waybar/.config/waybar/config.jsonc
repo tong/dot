@@ -37,7 +37,8 @@
   "custom/taskwarrior": {
     "exec": "python $HOME/.config/waybar/module/taskwarrior.py",
     "return-type": "json",
-    "interval": 5,
+    "interval": 60,
+    "signal": 10,
     "format": "{}",
     "max-length": 256,
     "actions": {
