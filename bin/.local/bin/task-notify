@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""task-notify - desktop notifications for taskwarrior.
+
+Usage:
+    task-notify due [--soon MINUTES]   notify overdue and soon-due tasks (once per task/due)
+    task-notify next                   summary of active and +next tasks
+    task-notify reset                  forget which tasks were already notified
+
+Notifications carry actions: the default action (click) starts the task,
+"done" marks it done (reachable via `makoctl menu`).
+"""
+
+import argparse
+import html
+import json
+import os
+import subprocess
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from tasklib import TaskWarrior
+
+APP_NAME = "taskwarrior"
+ICON = "task-due"
+MAX_LIST = 8
+WAYBAR_SIGNAL = 10
+
+XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+XDG_DATA = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+XDG_STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+
+TASKRC = os.environ.get("TASKRC", str(XDG_CONFIG / "taskwarrior/taskrc"))
+TASKDATA = os.environ.get("TASKDATA", str(XDG_DATA / "taskwarrior"))
+STATE_FILE = XDG_STATE / "task-notify/notified.json"
+
+# Make sure `task` subprocesses (tasklib, actions) see the same config,
+# even when started from systemd where the shell environment is missing.
+os.environ.setdefault("TASKRC", TASKRC)
+os.environ.setdefault("TASKDATA", TASKDATA)
+
+
+def taskwarrior():
+    return TaskWarrior(data_location=TASKDATA, taskrc_location=TASKRC)
+
+
+def esc(text):
+    return html.escape(str(text), quote=False)
+
+
+def as_utc(dt):
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
+def humanize(delta):
+    minutes = int(abs(delta.total_seconds()) // 60)
+    days, rem = divmod(minutes, 60 * 24)
+    hours, minutes = divmod(rem, 60)
+    if days:
+        return f"{days}d {hours}h" if hours else f"{days}d"
+    if hours:
+        return f"{hours}h {minutes}m" if minutes else f"{hours}h"
+    return f"{minutes}m"
+
+
+def label(task):
+    project = f"<b>{esc(task['project'])}</b>: " if task["project"] else ""
+    return f"{project}{esc(task['description'])}"
+
+
+def notify(summary, body, urgency="normal", uuid=None, actions=True):
+    """Send a notification. With a task uuid and actions, a detached helper
+    waits for the user's choice so this process can exit immediately."""
+    cmd = [
+        "notify-send",
+        f"--app-name={APP_NAME}",
+        f"--icon={ICON}",
+        f"--urgency={urgency}",
+    ]
+    if uuid:
+        # mako replaces notifications sharing this hint instead of stacking them
+        cmd.append(f"--hint=string:x-canonical-private-synchronous:task-{uuid}")
+    cmd += [summary, body]
+
+    if not (uuid and actions):
+        subprocess.run(cmd, check=False)
+        return
+
+    subprocess.Popen(
+        [sys.executable, os.path.abspath(__file__), "_wait", uuid, "--", *cmd],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def cmd_wait(uuid, notify_cmd):
+    """Hidden helper: show a notification with actions and act on the choice."""
+    notify_cmd = [
+        notify_cmd[0],
+        "--action=default=Start",
+        "--action=done=Done",
+        *notify_cmd[1:],
+    ]
+    result = subprocess.run(notify_cmd, capture_output=True, text=True, check=False)
+    choice = result.stdout.strip()
+    if choice == "default":
+        subprocess.run(["task", uuid, "start"], capture_output=True, check=False)
+    elif choice == "done":
+        subprocess.run(["task", uuid, "done"], capture_output=True, check=False)
+    else:
+        return
+    subprocess.run(["pkill", f"-RTMIN+{WAYBAR_SIGNAL}", "-x", "waybar"], check=False)
+
+
+def load_state():
+    try:
+        return json.loads(STATE_FILE.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def save_state(state):
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2))
+    tmp.replace(STATE_FILE)
+
+
+def cmd_due(soon_minutes):
+    tw = taskwarrior()
+    now = datetime.now(UTC)
+    horizon = now + timedelta(minutes=soon_minutes)
+
+    state = load_state()
+    seen = {}
+
+    for task in tw.tasks.pending().filter("due.any:"):
+        due = as_utc(task["due"])
+        if due is None or due > horizon:
+            continue
+
+        uuid = task["uuid"]
+        kind = "overdue" if due <= now else "soon"
+        key = f"{kind}|{due.isoformat()}"
+        seen[uuid] = key
+        if state.get(uuid) == key:
+            continue
+
+        if kind == "overdue":
+            summary = f"Overdue by {humanize(now - due)}"
+            urgency = "critical"
+        else:
+            summary = f"Due in {humanize(due - now)}"
+            urgency = "normal"
+        local_due = due.astimezone().strftime("%a %d %b %H:%M")
+        notify(summary, f"{label(task)}\n<i>{local_due}</i>", urgency, uuid=uuid)
+
+    # Keep only tasks that are still relevant; finished/rescheduled ones drop out
+    save_state(seen)
+
+
+def cmd_next():
+    tw = taskwarrior()
+    pending = tw.tasks.pending()
+    active = list(pending.filter("+ACTIVE"))
+    nxt = sorted(pending.filter("+next -ACTIVE"), key=lambda t: -t["urgency"])
+    overdue = list(pending.filter("+OVERDUE"))
+    today = list(pending.filter("+DUETODAY -OVERDUE"))
+
+    if not (active or nxt or overdue or today):
+        return
+
+    lines = []
+    for task in active:
+        lines.append(f"󰮔 {label(task)}")
+    for task in nxt[:MAX_LIST]:
+        lines.append(f"• {label(task)}")
+    if len(nxt) > MAX_LIST:
+        lines.append(f"<i>… {len(nxt) - MAX_LIST} more</i>")
+
+    counts = []
+    if overdue:
+        counts.append(f"{len(overdue)} overdue")
+    if today:
+        counts.append(f"{len(today)} due today")
+    if counts:
+        if lines:
+            lines.append("")
+        lines.append(f"<b>{esc(', '.join(counts))}</b>")
+
+    summary = f"Next tasks ({len(nxt)})" if nxt else "Tasks"
+    notify(summary, "\n".join(lines), "critical" if overdue else "normal")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Desktop notifications for taskwarrior."
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    due = sub.add_parser("due", help="notify overdue and soon-due tasks")
+    due.add_argument(
+        "--soon",
+        type=int,
+        default=60,
+        metavar="MINUTES",
+        help="notify tasks due within this many minutes (default: 60)",
+    )
+    sub.add_parser("next", help="summary of active and +next tasks")
+    sub.add_parser("reset", help="forget already notified tasks")
+    wait = sub.add_parser("_wait")
+    wait.add_argument("uuid")
+    wait.add_argument("notify_cmd", nargs=argparse.REMAINDER)
+
+    args = parser.parse_args()
+    if args.command == "due":
+        cmd_due(args.soon)
+    elif args.command == "next":
+        cmd_next()
+    elif args.command == "reset":
+        STATE_FILE.unlink(missing_ok=True)
+    elif args.command == "_wait":
+        notify_cmd = args.notify_cmd
+        if notify_cmd and notify_cmd[0] == "--":
+            notify_cmd = notify_cmd[1:]
+        cmd_wait(args.uuid, notify_cmd)
+
+
+if __name__ == "__main__":
+    main()
