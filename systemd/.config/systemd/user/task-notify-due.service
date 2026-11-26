@@ -1,0 +1,10 @@
+[Unit]
+Description=Notify overdue and due taskwarrior tasks
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/task-notify due --soon 60
+# keep the detached notification helpers (actions) alive after exit
+KillMode=process

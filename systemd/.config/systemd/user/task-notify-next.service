@@ -1,0 +1,14 @@
+[Unit]
+Description=Show next taskwarrior tasks at login
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 5
+ExecStart=%h/.local/bin/task-notify next
+RemainAfterExit=yes
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check taskwarrior for due tasks
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=graphical-session.target
