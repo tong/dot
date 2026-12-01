@@ -35,6 +35,42 @@ fzf-clipboard() {
     # notify-send --app-name="clipboard" "$icon copied to clipboard"
 }
 
+fzf-emoji() {
+    local emoji_file selected icon
+    emoji_file="/usr/share/unicode/emoji/emoji-test.txt"
+    if [[ ! -f "$emoji_file" ]]; then
+        emoji_file="${XDG_CACHE_HOME:-$HOME/.cache}/fzf-emoji/emoji-test.txt"
+        if [[ ! -f "$emoji_file" ]]; then
+            mkdir -p "${emoji_file:h}"
+            curl -fsSL https://unicode.org/Public/emoji/latest/emoji-test.txt -o "$emoji_file" || {
+                echo "fzf-emoji: failed to download emoji data (or install unicode-emoji)" >&2
+                return 1
+            }
+        fi
+    fi
+    # Lines look like: 1F600 ; fully-qualified # 😀 E1.0 grinning face
+    # Output: <emoji>\t<name>\t<subgroup>
+    selected=$(awk -F'\t' '
+        /^# subgroup:/ { sub(/^# subgroup: /, ""); group = $0; next }
+        /; fully-qualified/ {
+            sub(/.*# /, "")
+            icon = $1; sub(/ .*/, "", icon)
+            sub(/^[^ ]+ E[0-9.]+ /, "")
+            printf "%s\t%s\t\033[2m%s\033[m\n", icon, $0, group
+        }' "$emoji_file" | fzf --prompt="󰞅 " --ansi --delimiter='\t' --with-nth=1,2,3 --nth=2,3)
+    [[ -z "$selected" ]] && return 0
+    icon="${selected%%$'\t'*}"
+    echo "$icon"
+    if command -v wl-copy >/dev/null; then
+        printf "%s" "$icon" | wl-copy
+    elif command -v xclip >/dev/null; then
+        printf "%s" "$icon" | xclip -selection clipboard
+    else
+        echo "fzf-emoji: Please install wl-copy or xclip to use clipboard functionality." >&2
+    fi
+    notify-send --app-name="emoji" "$icon copied to clipboard"
+}
+
 fzf-git-log() {
     log=$(git log --graph --color=always --format="%C(auto)%h%d %s %C(red)%C(bold)%an %C(black)%cr - %cD" "$@")
     if (( $? )) ; then
