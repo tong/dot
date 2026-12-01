@@ -3,18 +3,18 @@ autoload -U down-line-or-beginning-search
 zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
 
-# Start typing + [Up-Arrow] - fuzzy find history forward
-if [[ -n "${terminfo[kcuu1]}" ]]; then
-    bindkey "${terminfo[kcuu1]}" up-line-or-beginning-search 
-    bindkey -M viins "${terminfo[kcuu1]}" up-line-or-beginning-search
-    bindkey -M vicmd "${terminfo[kcuu1]}" up-line-or-beginning-search
-fi
-# Start typing + [Down-Arrow] - fuzzy find history backward
-if [[ -n "${terminfo[kcud1]}" ]]; then
-    bindkey "${terminfo[kcud1]}" down-line-or-beginning-search 
-    bindkey -M viins "${terminfo[kcud1]}" down-line-or-beginning-search
-    bindkey -M vicmd "${terminfo[kcud1]}" down-line-or-beginning-search
-fi
+# Start typing + [Up]/[Down] - search history for lines starting with the typed prefix.
+# terminfo gives the application-mode sequence (^[OA), but zsh leaves the terminal
+# in normal mode, where it sends ^[[A. Bind both.
+for km in emacs viins vicmd; do
+    for seq in "${terminfo[kcuu1]}" '^[[A'; do
+        [[ -n "$seq" ]] && bindkey -M $km "$seq" up-line-or-beginning-search
+    done
+    for seq in "${terminfo[kcud1]}" '^[[B'; do
+        [[ -n "$seq" ]] && bindkey -M $km "$seq" down-line-or-beginning-search
+    done
+done
+unset km seq
 
 # [Home] - Go to beginning of line
 if [[ -n "${terminfo[khome]}" ]]; then
